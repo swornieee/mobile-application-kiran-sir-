@@ -27,62 +27,97 @@ class NumberGenerator extends StatefulWidget {
 }
 
 class _NumberGeneratorState extends State<NumberGenerator> {
-  final TextEditingController controller = TextEditingController();
 
-  int randomNumber = Random().nextInt(100) + 1;
+  int number1 = 0;
+  int number2 = 0;
+
   int correct = 0;
   int incorrect = 0;
+  int chances = 0;
 
-  String result = 'Enter a number and check!';
+  String result = 'Choose the bigger number!';
   String status = '';
 
-  void checkNumber() {
-    int? userNumber = int.tryParse(controller.text);
-
-    if (userNumber == null || userNumber < 1 || userNumber > 100) {
-      setState(() {
-        result = 'Enter a number between 1 and 100';
-        status = '';
-      });
-      return;
-    }
-
-    setState(() {
-      if (userNumber == randomNumber) {
-        correct++;
-        status = 'You Win!';
-      } else {
-        incorrect++;
-        status = 'You Lose!';
-      }
-
-      result = 'Your number: $userNumber | Random: $randomNumber';
-
-      randomNumber = Random().nextInt(100) + 1;
-      controller.clear();
-    });
-  }
-
-  void resetGame() {
-    setState(() {
-      correct = 0;
-      incorrect = 0;
-      randomNumber = Random().nextInt(100) + 1;
-      controller.clear();
-      result = 'Enter a number and check!';
-      status = '';
-    });
-  }
+  bool gameOver = false;
 
   @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    generateNumbers();
+  }
+
+  // Generate two random numbers
+  void generateNumbers() {
+    number1 = Random().nextInt(100) + 1;
+
+    do {
+      number2 = Random().nextInt(100) + 1;
+    } while (number1 == number2);
+  }
+
+  // Check the selected number
+  void checkAnswer(int selectedNumber) {
+
+    if (gameOver) return;
+
+    setState(() {
+
+      chances++;
+
+      int biggerNumber = max(number1, number2);
+
+      if (selectedNumber == biggerNumber) {
+        correct++;
+        result = 'Correct Answer!';
+      } else {
+        incorrect++;
+        result = 'Incorrect Answer!';
+      }
+
+      // Check after 10 chances
+      if (chances >= 10) {
+
+        gameOver = true;
+
+        if (correct > incorrect) {
+          status = 'YOU WIN!';
+        } else if (incorrect > correct) {
+          status = 'YOU LOSE!';
+        } else {
+          status = 'IT IS A DRAW!';
+        }
+
+      } else {
+        generateNumbers();
+      }
+
+    });
+  }
+
+  // Reset the game
+  void resetGame() {
+
+    setState(() {
+
+      correct = 0;
+      incorrect = 0;
+      chances = 0;
+
+      result = 'Choose the bigger number!';
+      status = '';
+
+      gameOver = false;
+
+      generateNumbers();
+
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
+
       appBar: AppBar(
         title: const Text('Number Generator'),
         backgroundColor: Colors.blue,
@@ -91,61 +126,116 @@ class _NumberGeneratorState extends State<NumberGenerator> {
       ),
 
       body: Padding(
+
         padding: const EdgeInsets.all(20),
 
         child: Column(
+
           mainAxisAlignment: MainAxisAlignment.center,
+
           children: [
 
-            // Number boxes
+            const Text(
+              'Choose the Bigger Number',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
+            // Two number boxes
             Row(
+
               children: [
 
                 Expanded(
-                  child: TextField(
-                    controller: controller,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    decoration: const InputDecoration(
-                      labelText: 'Your Number',
-                      border: OutlineInputBorder(),
-                      hintText: '1-100',
+
+                  child: InkWell(
+
+                    onTap: gameOver
+                        ? null
+                        : () => checkAnswer(number1),
+
+                    child: Container(
+
+                      height: 100,
+
+                      alignment: Alignment.center,
+
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: Colors.blue,
+                          width: 2,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+
+                      child: Text(
+                        '$number1',
+                        style: const TextStyle(
+                          fontSize: 35,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
                     ),
+
                   ),
+
                 ),
 
                 const SizedBox(width: 20),
 
                 Expanded(
-                  child: Container(
-                    height: 60,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.blue),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Text(
-                      '$randomNumber',
-                      style: const TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.bold,
+
+                  child: InkWell(
+
+                    onTap: gameOver
+                        ? null
+                        : () => checkAnswer(number2),
+
+                    child: Container(
+
+                      height: 100,
+
+                      alignment: Alignment.center,
+
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: Colors.blue,
+                          width: 2,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
                       ),
+
+                      child: Text(
+                        '$number2',
+                        style: const TextStyle(
+                          fontSize: 35,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
                     ),
+
                   ),
+
                 ),
 
               ],
+
             ),
 
-            const SizedBox(height: 25),
+            const SizedBox(height: 30),
 
-            // Check button
-            ElevatedButton(
-              onPressed: checkNumber,
-              child: const Text('Check Result'),
+            Text(
+              'Chances: $chances / 10',
+              style: const TextStyle(fontSize: 18),
             ),
 
-            const SizedBox(height: 25),
+            const SizedBox(height: 20),
 
             const Text(
               'Result',
@@ -160,7 +250,7 @@ class _NumberGeneratorState extends State<NumberGenerator> {
             Text(
               'Correct: $correct',
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 20,
                 color: Colors.green,
               ),
             ),
@@ -170,7 +260,7 @@ class _NumberGeneratorState extends State<NumberGenerator> {
             Text(
               'Incorrect: $incorrect',
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 20,
                 color: Colors.red,
               ),
             ),
@@ -178,34 +268,35 @@ class _NumberGeneratorState extends State<NumberGenerator> {
             const SizedBox(height: 20),
 
             Text(
-              status,
-              style: const TextStyle(
+              gameOver ? status : result,
+              style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
+                color: gameOver
+                    ? Colors.blue
+                    : Colors.black,
               ),
-            ),
-
-            const SizedBox(height: 10),
-
-            Text(
-              result,
-              textAlign: TextAlign.center,
             ),
 
             const SizedBox(height: 25),
 
-            ElevatedButton(
-              onPressed: resetGame,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
+            if (gameOver)
+
+              ElevatedButton(
+
+                onPressed: resetGame,
+
+                child: const Text('Play Again'),
+
               ),
-              child: const Text('Reset'),
-            ),
 
           ],
+
         ),
+
       ),
+
     );
+
   }
 }
