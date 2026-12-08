@@ -11,10 +11,9 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Number Generator',
-      home: const NumberGenerator(),
+      home: NumberGenerator(),
     );
   }
 }
@@ -28,12 +27,57 @@ class NumberGenerator extends StatefulWidget {
 }
 
 class _NumberGeneratorState extends State<NumberGenerator> {
-  int number = 0;
+  final TextEditingController controller = TextEditingController();
 
-  void generateNumber() {
+  int randomNumber = Random().nextInt(100) + 1;
+  int correct = 0;
+  int incorrect = 0;
+
+  String result = 'Enter a number and check!';
+  String status = '';
+
+  void checkNumber() {
+    int? userNumber = int.tryParse(controller.text);
+
+    if (userNumber == null || userNumber < 1 || userNumber > 100) {
+      setState(() {
+        result = 'Enter a number between 1 and 100';
+        status = '';
+      });
+      return;
+    }
+
     setState(() {
-      number = Random().nextInt(100) + 1;
+      if (userNumber == randomNumber) {
+        correct++;
+        status = 'You Win!';
+      } else {
+        incorrect++;
+        status = 'You Lose!';
+      }
+
+      result = 'Your number: $userNumber | Random: $randomNumber';
+
+      randomNumber = Random().nextInt(100) + 1;
+      controller.clear();
     });
+  }
+
+  void resetGame() {
+    setState(() {
+      correct = 0;
+      incorrect = 0;
+      randomNumber = Random().nextInt(100) + 1;
+      controller.clear();
+      result = 'Enter a number and check!';
+      status = '';
+    });
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -43,37 +87,120 @@ class _NumberGeneratorState extends State<NumberGenerator> {
         title: const Text('Number Generator'),
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
+        centerTitle: true,
       ),
 
-      body: Center(
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
 
+            // Number boxes
+            Row(
+              children: [
+
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    decoration: const InputDecoration(
+                      labelText: 'Your Number',
+                      border: OutlineInputBorder(),
+                      hintText: '1-100',
+                    ),
+                  ),
+                ),
+
+                const SizedBox(width: 20),
+
+                Expanded(
+                  child: Container(
+                    height: 60,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.blue),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      '$randomNumber',
+                      style: const TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+
+              ],
+            ),
+
+            const SizedBox(height: 25),
+
+            // Check button
+            ElevatedButton(
+              onPressed: checkNumber,
+              child: const Text('Check Result'),
+            ),
+
+            const SizedBox(height: 25),
+
             const Text(
-              'Your Random Number',
+              'Result',
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
             ),
 
-            const SizedBox(height: 25),
+            const SizedBox(height: 15),
 
             Text(
-              '$number',
+              'Correct: $correct',
               style: const TextStyle(
-                fontSize: 60,
-                fontWeight: FontWeight.bold,
-                color: Colors.blue,
+                fontSize: 18,
+                color: Colors.green,
               ),
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(height: 10),
+
+            Text(
+              'Incorrect: $incorrect',
+              style: const TextStyle(
+                fontSize: 18,
+                color: Colors.red,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            Text(
+              status,
+              style: const TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            Text(
+              result,
+              textAlign: TextAlign.center,
+            ),
+
+            const SizedBox(height: 25),
 
             ElevatedButton(
-              onPressed: generateNumber,
-              child: const Text('Generate Number'),
+              onPressed: resetGame,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Reset'),
             ),
 
           ],
